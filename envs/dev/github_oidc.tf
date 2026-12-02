@@ -1,8 +1,11 @@
 # Permite que o GitHub Actions assuma uma role na AWS sem chaves estáticas (OIDC).
 
-variable "github_repository" {
+# Este repositório usa subject personalizado, com os IDs numéricos do dono e do repositório
+# (confirmado pelas claims do token). Formato: repo:<dono>@<id>/<repo>@<id>
+variable "github_subject_prefix" {
   type        = string
-  description = "Repositório no formato dono/nome (ex.: luiz/infra-aws)"
+  description = "Prefixo do claim sub do token OIDC do GitHub"
+  default     = "repo:luizaopy@116910978/infra-aws@1481253177"
 }
 
 resource "aws_iam_openid_connect_provider" "github" {
@@ -27,8 +30,8 @@ data "aws_iam_policy_document" "github_assume" {
       test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
       values = [
-        "repo:${var.github_repository}:pull_request",
-        "repo:${var.github_repository}:ref:refs/heads/main",
+        "${var.github_subject_prefix}:pull_request",
+        "${var.github_subject_prefix}:ref:refs/heads/main",
       ]
     }
   }
