@@ -5,3 +5,5 @@ crash.log
 *.tfvars
 !example.tfvars
 .terraform.lock.hcl.bak
+
+modules/**/build/
