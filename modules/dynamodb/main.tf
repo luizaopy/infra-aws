@@ -21,6 +21,11 @@ resource "aws_dynamodb_table" "this" {
   }
 
   server_side_encryption { enabled = true }
+
+  # Impede que um plan recrie a tabela e apague os dados.
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 output "table_name" { value = aws_dynamodb_table.this.name }

@@ -25,6 +25,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Conferir credenciais do Grafana
+        run: |
+          for nome in GRAFANA_AUTH GRAFANA_SM_ACCESS_TOKEN; do
+            if [ -z "${!nome}" ]; then
+              echo "::error::O secret $nome esta vazio ou nao existe neste repositorio."
+              exit 1
+            fi
+          done
+        env:
+          GRAFANA_AUTH: ${{ secrets.GRAFANA_AUTH }}
+          GRAFANA_SM_ACCESS_TOKEN: ${{ secrets.GRAFANA_SM_ACCESS_TOKEN }}
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: arn:aws:iam::046989631992:role/github-actions-terraform
@@ -38,12 +49,24 @@ jobs:
       - run: terraform plan -input=false -no-color
         env:
           GRAFANA_AUTH: ${{ secrets.GRAFANA_AUTH }}
+          GRAFANA_SM_ACCESS_TOKEN: ${{ secrets.GRAFANA_SM_ACCESS_TOKEN }}
 
   apply:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Conferir credenciais do Grafana
+        run: |
+          for nome in GRAFANA_AUTH GRAFANA_SM_ACCESS_TOKEN; do
+            if [ -z "${!nome}" ]; then
+              echo "::error::O secret $nome esta vazio ou nao existe neste repositorio."
+              exit 1
+            fi
+          done
+        env:
+          GRAFANA_AUTH: ${{ secrets.GRAFANA_AUTH }}
+          GRAFANA_SM_ACCESS_TOKEN: ${{ secrets.GRAFANA_SM_ACCESS_TOKEN }}
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: arn:aws:iam::046989631992:role/github-actions-terraform
@@ -55,3 +78,4 @@ jobs:
       - run: terraform apply -input=false -auto-approve
         env:
           GRAFANA_AUTH: ${{ secrets.GRAFANA_AUTH }}
+          GRAFANA_SM_ACCESS_TOKEN: ${{ secrets.GRAFANA_SM_ACCESS_TOKEN }}
