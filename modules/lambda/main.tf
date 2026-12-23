@@ -9,6 +9,9 @@ data "archive_file" "zip" {
   type        = "zip"
   source_dir  = "${path.module}/src"
   output_path = "${path.module}/build/${var.name}.zip"
+
+  # Permissão fixa: Windows e Linux gerariam zips diferentes para o mesmo código.
+  output_file_mode = "0644"
 }
 
 resource "aws_cloudwatch_log_group" "this" {
