@@ -17,7 +17,9 @@ locals {
   probe_failures_5m = "(1 - avg(avg_over_time(probe_success{job=\"${local.probe_job}\"}[5m])))"
 
   # Gastar 14,4 vezes mais rápido que o previsto acaba com o orçamento de 14 dias em cerca de 1 dia.
-  fast_burn = 14.4 * local.error_budget
+  # O format evita dízimas como 7,1999... no texto e na consulta.
+  fast_burn         = format("%.4f", 14.4 * local.error_budget)
+  fast_burn_percent = format("%.1f", 14.4 * local.error_budget * 100)
 
   # Cada expressão resulta em um número. O alerta dispara quando ele é maior que zero.
   alerts = {
@@ -29,7 +31,7 @@ locals {
     }
     orcamento_queimando = {
       title   = "Sentinela: orçamento de erro acabando rápido"
-      summary = "Mais de ${local.fast_burn * 100}% das verificações falharam na última hora e continuam falhando."
+      summary = "Mais de ${local.fast_burn_percent}% das verificações falharam na última hora e continuam falhando."
       expr    = "(${local.probe_failures_1h} > bool ${local.fast_burn}) * (${local.probe_failures_5m} > bool ${local.fast_burn})"
       for     = "2m"
     }
