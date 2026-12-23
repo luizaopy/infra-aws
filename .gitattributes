@@ -1,0 +1,3 @@
+# Todos os arquivos usam fim de linha do Linux, inclusive no Windows.
+# Sem isso, o zip da Lambda gerado no PC difere do gerado no GitHub Actions.
+* text=auto eol=lf

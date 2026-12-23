@@ -2,10 +2,10 @@ name: terraform
 
 on:
   pull_request:
-    paths: ["envs/**", ".github/workflows/terraform.yml"]
+    paths: ["envs/**", "modules/**", ".github/workflows/terraform.yml"]
   push:
     branches: [main]
-    paths: ["envs/**", ".github/workflows/terraform.yml"]
+    paths: ["envs/**", "modules/**", ".github/workflows/terraform.yml"]
 
 permissions:
   id-token: write
@@ -36,6 +36,8 @@ jobs:
       - run: terraform init -input=false
       - run: terraform validate
       - run: terraform plan -input=false -no-color
+        env:
+          GRAFANA_AUTH: ${{ secrets.GRAFANA_AUTH }}
 
   apply:
     if: github.event_name == 'push'
@@ -51,3 +53,5 @@ jobs:
           terraform_version: 1.17.2
       - run: terraform init -input=false
       - run: terraform apply -input=false -auto-approve
+        env:
+          GRAFANA_AUTH: ${{ secrets.GRAFANA_AUTH }}
