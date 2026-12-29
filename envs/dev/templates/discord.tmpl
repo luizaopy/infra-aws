@@ -1,0 +1,31 @@
+{{- /* 300000000000 ns = 5 min: tempo que o alerta de queda leva para disparar (medido no teste de 23/12). */ -}}
+{{- range .Alerts.Firing }}
+{{- if eq .Labels.alertname "DatasourceError" }}
+🔴 **O Grafana não conseguiu avaliar o alerta "{{ .Labels.rulename }}"**
+Isso não quer dizer que a API caiu. Enquanto durar, uma queda pode passar sem aviso.
+Desde {{ .StartsAt | tz "America/Sao_Paulo" | date "15:04 de 02/01" }}
+{{- else }}
+🔴 **{{ or .Annotations.titulo .Labels.alertname }}**
+{{ .Annotations.summary }}
+{{- if eq .Annotations.queda "sim" }}
+Caiu por volta de **{{ .StartsAt.Add -300000000000 | tz "America/Sao_Paulo" | date "15:04 de 02/01" }}**
+{{- else }}
+Desde **{{ .StartsAt | tz "America/Sao_Paulo" | date "15:04 de 02/01" }}**
+{{- end }}
+{{- if .Annotations.acao }}
+**O que fazer:** {{ .Annotations.acao }}
+{{- end }}
+{{- end }}
+[Abrir painel](<${painel}>) · [Silenciar](<{{ .SilenceURL }}>)
+{{ end }}
+{{- range .Alerts.Resolved }}
+{{- $inicio := .StartsAt }}
+{{- if eq .Annotations.queda "sim" }}{{ $inicio = .StartsAt.Add -300000000000 }}{{ end }}
+{{- $duracao := ((.EndsAt.Sub $inicio).Round 60000000000).String | reReplaceAll "0s$" "" | reReplaceAll "h" "h " | reReplaceAll "m$" " min" }}
+🟢 **{{ if eq .Labels.alertname "DatasourceError" }}O Grafana voltou a avaliar os alertas{{ else }}{{ or .Annotations.resolvido (print "Resolvido: " .Labels.alertname) }}{{ end }}**
+{{- if eq .Annotations.queda "sim" }}
+Fora do ar por cerca de **{{ $duracao }}**, das {{ $inicio | tz "America/Sao_Paulo" | date "15:04" }} às {{ .EndsAt | tz "America/Sao_Paulo" | date "15:04 de 02/01" }}
+{{- else }}
+Durou **{{ $duracao }}**, das {{ $inicio | tz "America/Sao_Paulo" | date "15:04" }} às {{ .EndsAt | tz "America/Sao_Paulo" | date "15:04 de 02/01" }}
+{{- end }}
+{{ end }}

@@ -22,30 +22,47 @@ locals {
   fast_burn_percent = format("%.1f", 14.4 * local.error_budget * 100)
 
   # Cada expressão resulta em um número. O alerta dispara quando ele é maior que zero.
+  # titulo, resolvido e acao aparecem na mensagem do Discord (templates/discord.tmpl).
   alerts = {
     api_fora_do_ar = {
-      title   = "Sentinela: API fora do ar"
-      summary = "A sonda não consegue consultar a API a partir de 2 ou mais lugares."
-      expr    = "(count(last_over_time(probe_success{job=\"${local.probe_job}\"}[5m]) == 0) or vector(0)) >= bool 2"
-      for     = "3m"
+      title     = "Sentinela: API fora do ar"
+      titulo    = "API FORA DO AR"
+      resolvido = "API voltou ao ar"
+      acao      = "Na VPS: `sudo systemctl status backend` e `sudo journalctl -u backend -n 50`"
+      queda     = "sim"
+      summary   = "A sonda não consegue consultar a API a partir de 2 ou mais lugares."
+      expr      = "(count(last_over_time(probe_success{job=\"${local.probe_job}\"}[5m]) == 0) or vector(0)) >= bool 2"
+      for       = "3m"
     }
     orcamento_queimando = {
-      title   = "Sentinela: orçamento de erro acabando rápido"
-      summary = "Mais de ${local.fast_burn_percent}% das verificações falharam na última hora e continuam falhando."
-      expr    = "(${local.probe_failures_1h} > bool ${local.fast_burn}) * (${local.probe_failures_5m} > bool ${local.fast_burn})"
-      for     = "2m"
+      title     = "Sentinela: orçamento de erro acabando rápido"
+      titulo    = "API falhando demais"
+      resolvido = "Falhas da API voltaram ao normal"
+      acao      = "Confira se houve deploy recente e veja erros e latência no painel."
+      queda     = "nao"
+      summary   = "Mais de ${local.fast_burn_percent}% das verificações falharam na última hora e continuam falhando. Nesse ritmo, o orçamento de erro de 14 dias acaba em cerca de 1 dia."
+      expr      = "(${local.probe_failures_1h} > bool ${local.fast_burn}) * (${local.probe_failures_5m} > bool ${local.fast_burn})"
+      for       = "2m"
     }
     sem_metricas = {
-      title   = "Sentinela: API parou de enviar métricas"
-      summary = "Nenhuma métrica da API chegou nos últimos 10 minutos. Verifique a VPS e o token em /etc/sentinela/otel.env."
-      expr    = "(count(present_over_time(http_server_request_duration_seconds_count{job=\"sentinela\", deployment_environment_name=\"dev\"}[10m])) or vector(0)) == bool 0"
-      for     = "5m"
+      title     = "Sentinela: API parou de enviar métricas"
+      titulo    = "API parou de enviar métricas"
+      resolvido = "Métricas da API voltaram a chegar"
+      acao      = "Se a API estiver no ar, confira o token em `/etc/sentinela/otel.env` na VPS."
+      queda     = "nao"
+      summary   = "Nenhuma métrica da API chegou nos últimos 10 minutos."
+      expr      = "(count(present_over_time(http_server_request_duration_seconds_count{job=\"sentinela\", deployment_environment_name=\"dev\"}[10m])) or vector(0)) == bool 0"
+      for       = "5m"
     }
     sonda_parada = {
-      title   = "Sentinela: sonda parou"
-      summary = "A sonda não registra resultados há 10 minutos, então uma queda da API passaria despercebida."
-      expr    = "(count(present_over_time(probe_success{job=\"${local.probe_job}\"}[10m])) or vector(0)) == bool 0"
-      for     = "10m"
+      title     = "Sentinela: sonda parou"
+      titulo    = "Monitoramento parado"
+      resolvido = "Monitoramento voltou"
+      acao      = "No Grafana, veja em Testing and Synthetics > Synthetics se a sonda está ativa."
+      queda     = "nao"
+      summary   = "A sonda não registra resultados há 10 minutos, então uma queda da API passaria despercebida."
+      expr      = "(count(present_over_time(probe_success{job=\"${local.probe_job}\"}[10m])) or vector(0)) == bool 0"
+      for       = "10m"
     }
   }
 }
@@ -84,7 +101,9 @@ resource "grafana_contact_point" "email" {
   }
 
   discord {
-    url = var.discord_webhook_url
+    url     = var.discord_webhook_url
+    title   = "Ver alertas no Grafana"
+    message = templatefile("${path.module}/templates/discord.tmpl", { painel = grafana_dashboard.api.url })
   }
 }
 
@@ -104,7 +123,11 @@ resource "grafana_rule_group" "slo" {
       exec_err_state = "Error"
 
       annotations = {
-        summary = rule.value.summary
+        summary   = rule.value.summary
+        titulo    = rule.value.titulo
+        resolvido = rule.value.resolvido
+        acao      = rule.value.acao
+        queda     = rule.value.queda
       }
 
       notification_settings {
