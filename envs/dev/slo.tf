@@ -69,11 +69,22 @@ resource "grafana_synthetic_monitoring_check" "api" {
   }
 }
 
+# Vem do secret DISCORD_WEBHOOK_URL, pela variável de ambiente TF_VAR_discord_webhook_url.
+variable "discord_webhook_url" {
+  description = "Webhook do canal #webhooks no Discord"
+  type        = string
+  sensitive   = true
+}
+
 resource "grafana_contact_point" "email" {
   name = "sentinela-email"
 
   email {
     addresses = ["luizhenrique.py@gmail.com"]
+  }
+
+  discord {
+    url = var.discord_webhook_url
   }
 }
 
