@@ -25,9 +25,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Conferir credenciais do Grafana
+      - name: Conferir credenciais do Grafana e do Discord
         run: |
-          for nome in GRAFANA_AUTH GRAFANA_SM_ACCESS_TOKEN; do
+          for nome in GRAFANA_AUTH GRAFANA_SM_ACCESS_TOKEN DISCORD_WEBHOOK_URL; do
             if [ -z "${!nome}" ]; then
               echo "::error::O secret $nome esta vazio ou nao existe neste repositorio."
               exit 1
@@ -36,6 +36,7 @@ jobs:
         env:
           GRAFANA_AUTH: ${{ secrets.GRAFANA_AUTH }}
           GRAFANA_SM_ACCESS_TOKEN: ${{ secrets.GRAFANA_SM_ACCESS_TOKEN }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: arn:aws:iam::046989631992:role/github-actions-terraform
@@ -50,15 +51,16 @@ jobs:
         env:
           GRAFANA_AUTH: ${{ secrets.GRAFANA_AUTH }}
           GRAFANA_SM_ACCESS_TOKEN: ${{ secrets.GRAFANA_SM_ACCESS_TOKEN }}
+          TF_VAR_discord_webhook_url: ${{ secrets.DISCORD_WEBHOOK_URL }}
 
   apply:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Conferir credenciais do Grafana
+      - name: Conferir credenciais do Grafana e do Discord
         run: |
-          for nome in GRAFANA_AUTH GRAFANA_SM_ACCESS_TOKEN; do
+          for nome in GRAFANA_AUTH GRAFANA_SM_ACCESS_TOKEN DISCORD_WEBHOOK_URL; do
             if [ -z "${!nome}" ]; then
               echo "::error::O secret $nome esta vazio ou nao existe neste repositorio."
               exit 1
@@ -67,6 +69,7 @@ jobs:
         env:
           GRAFANA_AUTH: ${{ secrets.GRAFANA_AUTH }}
           GRAFANA_SM_ACCESS_TOKEN: ${{ secrets.GRAFANA_SM_ACCESS_TOKEN }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: arn:aws:iam::046989631992:role/github-actions-terraform
@@ -79,3 +82,4 @@ jobs:
         env:
           GRAFANA_AUTH: ${{ secrets.GRAFANA_AUTH }}
           GRAFANA_SM_ACCESS_TOKEN: ${{ secrets.GRAFANA_SM_ACCESS_TOKEN }}
+          TF_VAR_discord_webhook_url: ${{ secrets.DISCORD_WEBHOOK_URL }}
