@@ -28,7 +28,7 @@ locals {
       title     = "Sentinela: API fora do ar"
       titulo    = "API FORA DO AR"
       resolvido = "API voltou ao ar"
-      acao      = "Na VPS: `sudo systemctl status backend` e `sudo journalctl -u backend -n 50`"
+      acao      = "Na VPS: `sudo docker ps -a` e `sudo docker logs --tail 50 sentinela-8001` (ou `sentinela-8002`)"
       queda     = "sim"
       summary   = "A sonda não consegue consultar a API a partir de 2 ou mais lugares."
       expr      = "(count(last_over_time(probe_success{job=\"${local.probe_job}\"}[5m]) == 0) or vector(0)) >= bool 2"
